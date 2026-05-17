@@ -15,6 +15,7 @@ watchEffect(() => {
       break
     case 'projects':
       projects.value = json.projects
+      projects.value.sort((a, b) => b.highlight - a.highlight)
       break
     default:
       projects.value = []
