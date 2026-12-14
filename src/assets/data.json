@@ -92,6 +92,14 @@
   ],
   "projects": [
     {
+      "id": 210,
+      "title": "Rock Climbing Analysis",
+      "company": "Personal",
+      "src": "/images/projects/rocks.png",
+      "tags": "Python, Data Labeling, Fine Tuning, Pose Analysis, Object Detection, Object Tracking",
+      "desc": "Designed and developed an AI-powered computer vision system to analyze rock climbing technique and identify climbing beta from video. Built a modular multi-model inference pipeline integrating pose estimation, depth estimation, and instance segmentation to understand climber movement and wall geometry. Trained custom YOLO segmentation models using a self-annotated dataset of over 80 images and 6,000 segmentation labels spanning multiple climbing hold types. Engineered the system with a scalable architecture to support object tracking, 3D wall reconstruction, and efficient on-device inference for future real-time mobile deployment."
+    },
+    {
       "id": 209,
       "title": "Bluesky Agent",
       "company": "Personal",
