@@ -1,252 +1,157 @@
 <script setup>
-import { ref, watchEffect } from 'vue'
-
-const tab = ref('projects')
-
-import ProjectCard from 'components/ProjectCard.vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import RouteStage from 'components/RouteStage.vue'
 import json from 'src/assets/data.json'
+import { normalizeCollection, orderedRecords } from 'src/utils/mapData'
 
-const projects = ref([])
+const collections = computed(() => ({
+  projects: orderedRecords(normalizeCollection(json.projects)),
+  games: orderedRecords(normalizeCollection(json.games)),
+}))
 
-watchEffect(() => {
-  switch (tab.value) {
-    case 'games':
-      projects.value = json.games
-      break
-    case 'projects':
-      projects.value = json.projects
-      projects.value.sort((a, b) => b.highlight - a.highlight)
-      break
-    default:
-      projects.value = []
-      break
+const tabs = [
+  { id: 'projects', label: 'Projects' },
+  { id: 'games', label: 'Games' },
+]
+
+const activeTab = ref('projects')
+const stageEls = ref({})
+const statusText = ref('Projects route loaded. Explore the portfolio by following the mountain trail.')
+const showBackToTop = ref(false)
+
+const externalLinks = [
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/mikey-dowsett' },
+  { label: 'GitHub', href: 'https://github.com/Mikey-Dowsett' },
+  { label: 'Bluesky', href: 'https://bsky.app/profile/mikeydowsett.bsky.social' },
+  { label: 'itch.io', href: 'https://campfire-games.itch.io/' },
+]
+
+function selectTab(tab, moveFocus = false) {
+  activeTab.value = tab
+  const label = tabs.find((candidate) => candidate.id === tab)?.label ?? tab
+  statusText.value = `${label} route loaded. ${collections.value[tab].length} items are available.`
+  nextTick(() => stageEls.value[tab]?.scheduleScrollAscent())
+  if (moveFocus) document.getElementById(`tab-${tab}`)?.focus()
+}
+
+function onTabKeydown(event, index) {
+  let nextIndex = null
+  if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length
+  if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length
+  if (event.key === 'Home') nextIndex = 0
+  if (event.key === 'End') nextIndex = tabs.length - 1
+  if (nextIndex !== null) {
+    event.preventDefault()
+    selectTab(tabs[nextIndex].id, true)
   }
+}
+
+function updateBackToTop() {
+  showBackToTop.value = window.scrollY > 600
+}
+
+function scrollToTop() {
+  const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+  window.scrollTo({ top: 0, behavior })
+}
+
+onMounted(() => {
+  updateBackToTop()
+  window.addEventListener('scroll', updateBackToTop, { passive: true })
 })
+onBeforeUnmount(() => window.removeEventListener('scroll', updateBackToTop))
 </script>
 
 <template>
-  <div id="hero">
-    <img class="bg_image" src="/images/aquaducts.jpg" />
-    <q-card id="hero_intro">
-      <q-card-section class="banner">
-        <q-avatar size="100px">
-          <img src="/images/mainmug.jpg" />
-        </q-avatar>
-        <h1>I'm Mikey Dowsett</h1>
-      </q-card-section>
+  <q-page class="portfolio-page">
+    <a class="skip-link" href="#portfolio-content">Skip to active portfolio route</a>
 
-      <q-card-section class="socials">
-        <q-btn
-          icon="fa-brands fa-github"
-          round
-          color="white"
-          outline
-          href="https://github.com/Mikey-Dowsett"
-          target="_blank"
-        />
-        <q-btn
-          icon="fa-brands fa-linkedin"
-          round
-          color="white"
-          outline
-          href="https://www.linkedin.com/in/mikey-dowsett"
-          target="_blank"
-        />
-        <q-btn
-          icon="fa-brands fa-bluesky"
-          round
-          color="white"
-          outline
-          href="https://bsky.app/profile/mikeydowsett.bsky.social"
-          target="_blank"
-        />
-        <q-btn
-          icon="fa-brands fa-itch-io"
-          round
-          color="white"
-          outline
-          href="https://campfire-games.itch.io/"
-          target="_blank"
-        />
-      </q-card-section>
-    </q-card>
-  </div>
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="identity">
+          <span class="avatar" role="img" aria-label="Portrait of Mikey Dowsett">
+            <img src="/images/other/mainmug.jpg" alt="" />
+          </span>
+          <h1>Mikey Dowsett</h1>
+          <p class="identity-welcome">
+            I'm a self-taught game developer and software engineer studying Computer Science, and a
+            research assistant focused on AI and machine learning. I enjoy building everything from
+            games to practical software tools, and in my free time I like rock climbing, camping, and
+            playing video games.
+          </p>
+          <nav class="external-nav" aria-label="Profile and resume links">
+            <a
+              v-for="link in externalLinks"
+              :key="link.label"
+              class="external-link"
+              :href="link.href"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {{ link.label }} <span class="external-mark" aria-hidden="true">&#8599;</span>
+              <span class="visually-hidden">(opens in a new tab)</span>
+            </a>
+            <a class="resume-link" href="/resume.pdf" target="_blank" rel="noopener noreferrer">
+              Resume <span aria-hidden="true">&#8599;</span>
+              <span class="visually-hidden">(opens in a new tab)</span>
+            </a>
+          </nav>
+        </div>
+      </div>
 
-  <div class="info">
-    <q-expansion-item default-opened>
-      <template v-slot:header>
-        <q-item-section>
-          <h4 style="margin: 0.5rem 0">About Me</h4>
-        </q-item-section>
-      </template>
-      <p>
-        I'm Mikey Dowsett, a self-taught game developer and software engineer studying Computer
-        Science, currently working as a research assistant with a focus on AI and machine learning.
-        I enjoy building projects ranging from games to practical software tools, and my work spans
-        everything from training multi-head neural networks to designing LLM pipelines. My focus is
-        on solving problems through technology and learning continuously. In my free time I also
-        enjoy rock climbing, camping, and playing video games.
-      </p>
-      <p>You can download my resume here.</p>
-      <q-btn label="Resume" href="resume.pdf" target="_blank" color="negative" />
-    </q-expansion-item>
-  </div>
+      <div class="tab-wrap">
+        <div class="portfolio-tabs" role="tablist" aria-label="Portfolio collections">
+          <button
+            v-for="(tab, index) in tabs"
+            :id="`tab-${tab.id}`"
+            :key="tab.id"
+            type="button"
+            role="tab"
+            :aria-selected="String(activeTab === tab.id)"
+            :aria-controls="`panel-${tab.id}`"
+            :tabindex="activeTab === tab.id ? 0 : -1"
+            @click="selectTab(tab.id)"
+            @keydown="onTabKeydown($event, index)"
+          >
+            {{ tab.label }}
+          </button>
+        </div>
+      </div>
+    </header>
 
-  <div>
-    <q-tabs
-      v-model="tab"
-      inline-label
-      no-caps
-      active-color="positive"
-      indicator-color="transparent"
-      align="justify"
+    <main id="portfolio-content" tabindex="-1">
+      <p class="visually-hidden" role="status" aria-live="polite">{{ statusText }}</p>
+      <section
+        v-for="tab in tabs"
+        :id="`panel-${tab.id}`"
+        :key="tab.id"
+        role="tabpanel"
+        :aria-labelledby="`tab-${tab.id}`"
+        :hidden="activeTab !== tab.id"
+        tabindex="0"
+      >
+        <RouteStage
+          :ref="(element) => (stageEls[tab.id] = element)"
+          :label="tab.label"
+          :kind="tab.id"
+          :records="collections[tab.id]"
+        />
+      </section>
+    </main>
+
+    <button
+      type="button"
+      class="back-to-top"
+      :class="{ 'is-visible': showBackToTop }"
+      aria-label="Back to top"
+      :tabindex="showBackToTop ? 0 : -1"
+      @click="scrollToTop"
     >
-      <q-tab name="projects" icon="fa-solid fa-code" label="Projects" />
-      <q-tab name="games" icon="fa-solid fa-gamepad" label="Games" />
-    </q-tabs>
-
-    <q-tab-panels v-model="tab">
-      <q-tab-panel name="projects">
-        <ProjectCard
-          v-for="project in projects"
-          :key="project.id"
-          :title="project.title"
-          :company="project.company"
-          :src="project.src"
-          :desc="project.desc"
-          :link="project.link"
-          :highlight="project.highlight"
-          :tags="project.tags"
-          :git="project.github"
-          :demo="project.demo"
-        />
-      </q-tab-panel>
-      <q-tab-panel name="games">
-        <ProjectCard
-          v-for="project in projects"
-          :key="project.id"
-          :title="project.title"
-          :src="project.src"
-          :desc="project.desc"
-          :link="project.link"
-          :highlight="project.highlight"
-          :tags="project.tags"
-          :armor="project.armor"
-          :itch="project.itch"
-        />
-      </q-tab-panel>
-    </q-tab-panels>
-  </div>
-
-  <q-page-scroller position="bottom-right" :scroll-offset="350" :offset="[25, 25]">
-    <q-btn fab icon="keyboard_arrow_up" color="negative" />
-  </q-page-scroller>
+      <span class="back-to-top-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <path d="M12 5 L21 19 H3 Z" fill="currentColor" />
+        </svg>
+      </span>
+    </button>
+  </q-page>
 </template>
-
-<style scoped>
-#hero {
-  position: relative; /* makes this the positioning context */
-  width: 100%;
-  padding-top: 0;
-  margin-top: 0;
-}
-
-.bg_image {
-  width: 100%;
-  display: block; /* removes extra space below img */
-}
-#hero_intro {
-  position: absolute; /* sits on top of the image */
-  top: 50%; /* vertical center relative to hero */
-  left: 50%; /* horizontal center */
-  transform: translate(-50%, -50%);
-  width: 90%;
-  text-align: center;
-  background: rgba(28, 28, 31, 0.85); /* optional overlay */
-  color: var(--q-light);
-}
-
-.banner {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-.banner .q-avatar {
-  margin-right: 2rem;
-}
-.banner .q-avatar img {
-  object-fit: contain; /* or 'cover' if you want cropping */
-  width: 100%;
-  height: 100%;
-}
-
-.socials {
-  display: flex;
-  gap: 2rem;
-  justify-content: center;
-  margin-bottom: 2rem;
-}
-
-.info {
-  display: flex;
-  gap: 2rem;
-  justify-content: center;
-  margin: 2rem auto;
-  max-width: 900px;
-}
-
-.info .q-expansion-item {
-  width: 100%;
-  border: 2px solid var(--q-positive);
-  border-radius: 25px;
-  padding: 1rem;
-}
-
-#gallery {
-  width: 75%;
-  margin: 25px auto;
-}
-#gallery h1 {
-  font-size: xx-large;
-  font-weight: bold;
-}
-.carousel {
-  height: 500px;
-}
-@media only screen and (max-width: 1100px) {
-  #hero_intro {
-    width: 95%; /* almost full width */
-    padding: 15px;
-    font-size: 0.9rem; /* scale text slightly smaller */
-    left: 50%;
-  }
-
-  #hero_intro h1 {
-    font-size: 2rem;
-    margin-bottom: 8px;
-    margin-top: 0;
-  }
-
-  .bg_image {
-    object-fit: cover; /* keeps image nicely cropped */
-    height: 50vh; /* limit height so hero section isn’t massive */
-  }
-
-  .banner {
-    display: block;
-  }
-  .banner .q-avatar {
-    margin-right: 0;
-    margin-top: 1rem;
-  }
-
-  .info .q-expansion-item {
-    width: 90%;
-  }
-
-  #gallery {
-    width: 90%;
-    margin: 25px auto;
-  }
-}
-</style>

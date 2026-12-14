@@ -6,7 +6,7 @@
     <q-toolbar class="toolbar">
       <div class="me">
         <q-avatar>
-          <img src="/images/mainmug.jpg" />
+          <img src="/images/other/mainmug.jpg" />
         </q-avatar>
         <q-toolbar-title>Mikey Dowsett</q-toolbar-title>
       </div>
